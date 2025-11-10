@@ -1,0 +1,94 @@
+# @package _global_
+
+# Debug Experiment Configuration
+#
+# Fast configuration for debugging and testing.
+# Limits batches and epochs for quick iteration.
+#
+# Usage:
+#   python scripts/train.py experiment=debug
+
+defaults:
+  - override /data: pastis
+  - override /model/encoder: prithvi
+  - override /model/decoder: simple  # Lightweight decoder
+  - override /model/loss: multi_task
+  - _self_
+
+# Experiment name
+run_name: "debug_run"
+project_name: "tti-seg-debug"
+
+# Tags
+tags:
+  - "debug"
+
+# Training configuration (fast settings)
+trainer:
+  max_epochs: 2  # Only 2 epochs
+  accelerator: "auto"
+  devices: 1
+  strategy: "auto"
+  precision: "32"  # No mixed precision for debugging
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  val_check_interval: 1.0
+  check_val_every_n_epoch: 1
+  log_every_n_steps: 1  # Log every step
+  deterministic: true  # Deterministic for reproducibility
+  benchmark: false
+
+# Model configuration
+model:
+  learning_rate: 1e-3  # Higher LR for faster convergence
+  encoder_lr_multiplier: 0.1
+  weight_decay: 0.01
+  optimizer: "adamw"
+  scheduler: "cosine"
+  warmup_epochs: 0  # No warmup
+  num_classes: 2
+  ignore_index: -1
+  freeze_encoder: true  # Freeze encoder to speed up
+
+# No curriculum
+curriculum:
+  enabled: false
+
+# Data configuration (small batches)
+data:
+  dataset: "pastis"
+  batch_size: 2  # Small batch size
+  num_workers: 0  # No multiprocessing for debugging
+  num_timesteps: 5  # Fewer timesteps
+  patch_size: 128  # Smaller patches
+  fold: 1
+  use_augmentation: false  # No augmentation for debugging
+
+# No early stopping
+early_stopping:
+  enabled: false
+
+# Visualization
+visualization:
+  enabled: true
+  log_every_n_epochs: 1  # Log every epoch
+  num_samples: 2
+  log_train: true  # Also log training samples
+  log_val: true
+
+# Logger
+logger: "tensorboard"  # TensorBoard for local debugging
+log_model: false
+
+# Paths
+paths:
+  output_dir: ${hydra:runtime.output_dir}
+
+# Random seed
+seed: 42
+
+# Test after training
+test_after_training: false  # Skip testing in debug mode
+
+# Enable debug mode
+debug: true

@@ -1,0 +1,29 @@
+# Temporal Encoder: Prithvi-EO + LSTM Fusion
+# Alternative configuration with recurrent fusion
+
+_target_: tti_seg.models.encoders.TemporalEncoder
+
+backbone: prithvi-eo
+in_channels: ${data.num_input_channels}
+pretrained: true
+freeze_backbone: false
+num_trainable_blocks: 4
+img_size: ${data.img_size}
+use_gradient_checkpointing: false
+
+extract_intermediate_features: true
+feature_extraction_blocks: [3, 6, 9, 12]
+
+# Temporal fusion
+fusion_type: lstm
+
+fusion_config:
+  hidden_dim: null  # null = same as embed_dim (768)
+  num_layers: 2
+  bidirectional: true
+  dropout: 0.1
+
+# Notes:
+# - LSTM is good for sequential temporal patterns
+# - Bidirectional captures both forward and backward context
+# - Lower memory than transformer for long sequences

@@ -1,0 +1,108 @@
+# Main configuration file for TTI-Seg
+# This is the entry point for all experiments
+# Use Hydra to compose configs: python train.py model/encoder=prithvi_eo data=pastis
+
+defaults:
+  - _self_
+  - model: full_model
+  - data: pastis
+  - training: multi_task
+  - paths: default
+  - override hydra/hydra_logging: default
+  - override hydra/job_logging: default
+
+# Experiment metadata
+experiment:
+  name: "default_experiment"
+  tags: []
+  notes: ""
+
+# Random seed for reproducibility
+seed: 42
+
+# Trainer configuration (PyTorch Lightning)
+trainer:
+  accelerator: "gpu"
+  devices: 4  # Number of GPUs
+  precision: "16-mixed"  # Mixed precision training
+  strategy: "ddp"  # Distributed Data Parallel
+  max_epochs: 100
+  min_epochs: 10
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  check_val_every_n_epoch: 1
+  log_every_n_steps: 50
+  deterministic: false  # Set to true for full reproducibility (slower)
+  benchmark: true  # cudnn.benchmark for faster training
+
+# Callbacks
+callbacks:
+  model_checkpoint:
+    monitor: "val/iou"
+    mode: "max"
+    save_top_k: 3
+    save_last: true
+    filename: "epoch_{epoch:03d}_iou_{val/iou:.4f}"
+
+  early_stopping:
+    monitor: "val/iou"
+    patience: 15
+    mode: "max"
+    min_delta: 0.001
+
+  learning_rate_monitor:
+    logging_interval: "step"
+
+  visualization:
+    num_samples: 8
+    log_every_n_epochs: 5
+
+# Logging
+logger:
+  wandb:
+    project: "tti-seg"
+    entity: null  # Set your W&B entity
+    name: ${experiment.name}
+    tags: ${experiment.tags}
+    notes: ${experiment.notes}
+    offline: false
+    save_dir: "experiments/logs"
+
+  tensorboard:
+    save_dir: "experiments/logs/tensorboard"
+    name: ${experiment.name}
+
+  use_wandb: true
+  use_tensorboard: true
+
+# Paths (overridden by paths/*.yaml)
+paths:
+  data_dir: "data"
+  raw_dir: "${paths.data_dir}/raw"
+  processed_dir: "${paths.data_dir}/processed"
+  experiments_dir: "experiments"
+  checkpoints_dir: "${paths.experiments_dir}/checkpoints"
+  logs_dir: "${paths.experiments_dir}/logs"
+  predictions_dir: "${paths.experiments_dir}/predictions"
+
+# Top-level visualization (used by callbacks)
+visualization:
+  enabled: true
+  num_samples: 4
+  log_every_n_epochs: 5
+  log_train: false
+  log_val: true
+
+# Top-level early stopping toggle (optional)
+early_stopping:
+  enabled: false
+
+# Hydra configuration
+hydra:
+  run:
+    dir: ${paths.experiments_dir}/runs/${now:%Y-%m-%d_%H-%M-%S}
+  sweep:
+    dir: ${paths.experiments_dir}/multirun/${now:%Y-%m-%d_%H-%M-%S}
+    subdir: ${hydra.job.num}
+  job:
+    chdir: false  # Don't change working directory

@@ -1,0 +1,26 @@
+# Prithvi-EO Encoder Configuration
+#
+# NASA/IBM's Prithvi-100M foundation model
+# - Trained on HLS (Harmonized Landsat-Sentinel) temporal data
+# - 6 → 10 band adaptation via input projection
+# - 100M parameters, ViT-Base/16
+#
+# Paper: https://arxiv.org/abs/2310.18660
+# HuggingFace: https://huggingface.co/ibm-nasa-geospatial/Prithvi-100M
+
+_target_: tti_seg.models.backbones.prithvi_adapter.create_prithvi_backbone
+
+# Model architecture
+in_channels: 10  # Sentinel-2 bands
+pretrained: true
+freeze: false  # Finetune from pretrained
+
+# Override default config if needed
+# image_size: 224
+# patch_size: 16
+# embed_dim: 768
+# depth: 12
+# num_heads: 12
+
+# Output layers for FPN
+output_layers: [3, 6, 9, 12]

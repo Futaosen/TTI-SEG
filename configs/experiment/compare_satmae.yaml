@@ -1,0 +1,89 @@
+# @package _global_
+
+# SatMAE Comparison Experiment
+#
+# Quick 5-epoch experiment to evaluate SatMAE backbone.
+# Use this for initial backbone comparison.
+
+defaults:
+  - override /data: pastis
+  - override /model/encoder: satmae
+  - override /model/decoder: fpn
+  - override /model/loss: multi_task
+  - _self_
+
+# Experiment name
+run_name: "compare_satmae"
+project_name: "tti-seg-backbone-comparison"
+
+# Tags
+tags:
+  - "comparison"
+  - "satmae"
+  - "5epoch"
+
+# Quick training (5 epochs)
+trainer:
+  max_epochs: 5
+  accelerator: "auto"
+  devices: 1
+  strategy: "auto"
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+  val_check_interval: 1.0
+  log_every_n_steps: 20
+  deterministic: false
+  benchmark: true
+
+# Model configuration
+model:
+  learning_rate: 1e-4
+  encoder_lr_multiplier: 0.1  # Lower LR for pretrained
+  weight_decay: 0.01
+  optimizer: "adamw"
+  scheduler: "cosine"
+  warmup_epochs: 1
+  num_classes: 2
+  ignore_index: -1
+  freeze_encoder: false
+
+# No curriculum
+curriculum:
+  enabled: false
+
+# Data
+data:
+  dataset: "pastis"
+  batch_size: 8
+  num_workers: 4
+  num_timesteps: 10
+  patch_size: 224
+  fold: 1
+  use_augmentation: true
+
+# No early stopping
+early_stopping:
+  enabled: false
+
+# Visualization
+visualization:
+  enabled: true
+  log_every_n_epochs: 2
+  num_samples: 4
+
+# Logger
+logger: "wandb"
+log_model: false
+
+# Paths
+paths:
+  output_dir: ${hydra:runtime.output_dir}
+
+# Random seed
+seed: 42
+
+# Test
+test_after_training: true
+
+# Debug
+debug: false

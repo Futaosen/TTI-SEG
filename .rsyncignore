@@ -1,0 +1,29 @@
+# Large datasets and artifacts (do not sync by default)
+data/**
+experiments/**
+checkpoints/**
+outputs/**
+multirun/**
+wandb/**
+
+# Coverage, caches, build artifacts
+htmlcov/**
+.pytest_cache/**
+.mypy_cache/**
+build/**
+dist/**
+**/__pycache__/**
+
+# Large model files and archives
+*.ckpt
+*.pth
+*.pt
+*.onnx
+*.zip
+*.tar
+*.tar.gz
+
+# Misc
+.coverage
+coverage.xml
+*.log

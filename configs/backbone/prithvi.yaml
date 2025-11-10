@@ -1,0 +1,62 @@
+# Prithvi-EO Backbone Configuration
+#
+# NASA/IBM's Prithvi-100M foundation model for Earth Observation
+#
+# Model Details:
+# - Architecture: Vision Transformer Base (ViT-B/16)
+# - Parameters: 100M
+# - Embedding Dimension: 768
+# - Depth: 12 transformer blocks
+# - Attention Heads: 12
+# - Patch Size: 16x16
+# - Image Size: 224x224
+#
+# Pretraining:
+# - Dataset: HLS (Harmonized Landsat-Sentinel) temporal imagery
+# - Method: Temporal Masked Autoencoder (MAE)
+# - Input Bands: 6 (Blue, Green, Red, NIR, SWIR1, SWIR2)
+#
+# Adaptation for TTI-SEG:
+# - Input channels adapted from 6 → 10 bands (full Sentinel-2)
+# - Learnable input projection layer for channel adaptation
+# - Multi-scale feature extraction at layers [3, 6, 9, 12]
+#
+# Performance Characteristics:
+# - Best for: Satellite imagery tasks (domain-matched pretraining)
+# - Strengths: Temporal understanding, spectral awareness
+# - Considerations: Smaller model than SatMAE/DINOv2
+#
+# References:
+# - Paper: https://arxiv.org/abs/2310.18660
+# - HuggingFace: https://huggingface.co/ibm-nasa-geospatial/Prithvi-100M
+# - GitHub: https://github.com/NASA-IMPACT/Prithvi-100M
+
+_target_: tti_seg.models.backbones.prithvi_adapter.PrithviBackbone
+
+# Input Configuration
+in_channels: 10  # Sentinel-2 bands for PASTIS
+image_size: 224
+patch_size: 16
+
+# Architecture
+embed_dim: 768
+depth: 12
+num_heads: 12
+mlp_ratio: 4.0
+
+# Pretrained Weights
+pretrained: true
+pretrained_path: null  # Auto-download from HuggingFace if null
+
+# Feature Extraction
+# Extract features at 1/4, 1/2, 3/4, and full depth for multi-scale processing
+output_layers: [3, 6, 9, 12]
+
+# Training Strategy
+freeze: false  # Set to true for feature extraction only
+
+# Notes:
+# - For fine-tuning: freeze=false, use low learning rate (1e-4 to 1e-5)
+# - For feature extraction: freeze=true, train only decoder/head
+# - For gradual unfreezing: use freeze_backbone_except_last_n_blocks()
+# - Recommended encoder_lr_multiplier: 0.1 (10% of decoder LR)

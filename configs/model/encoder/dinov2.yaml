@@ -1,0 +1,30 @@
+# DINOv2 Encoder Configuration
+#
+# Meta's DINOv2 (adapted for satellite imagery)
+# - Trained on natural images (ImageNet-22k)
+# - RGB (3 bands) → 10 bands adaptation
+# - ViT-Large/14 with register tokens
+# - Stronger domain shift than Prithvi/SatMAE
+#
+# Paper: https://arxiv.org/abs/2304.07193
+# HuggingFace: https://huggingface.co/facebook/dinov2-large
+
+_target_: tti_seg.models.backbones.dinov2_adapter.create_dinov2_backbone
+
+# Model architecture
+in_channels: 10  # Sentinel-2 bands
+pretrained: true
+freeze: false  # Finetune from pretrained
+
+# Override default config if needed
+# image_size: 224
+# patch_size: 14  # Smaller than Prithvi/SatMAE
+# embed_dim: 1024
+# depth: 24
+# num_heads: 16
+
+# Output layers for FPN (ViT-Large has 24 layers)
+output_layers: [6, 12, 18, 24]
+
+# DINOv2-specific
+use_registers: true  # Use register tokens for better features

@@ -1,0 +1,29 @@
+# Temporal Encoder: Prithvi-EO + Simple Pooling
+# Lightweight baseline for ablation studies
+
+_target_: tti_seg.models.encoders.TemporalEncoder
+
+backbone: prithvi-eo
+in_channels: ${data.num_input_channels}
+pretrained: true
+freeze_backbone: true  # Frozen for fast baseline
+num_trainable_blocks: 0
+img_size: ${data.img_size}
+use_gradient_checkpointing: false
+
+extract_intermediate_features: true
+feature_extraction_blocks: [3, 6, 9, 12]
+
+# Temporal fusion
+fusion_type: pooling
+
+fusion_config:
+  mode: mean  # Options: mean, max, mean+max
+  use_learned_weights: false
+  num_timesteps: null  # Only needed if use_learned_weights=true
+
+# Notes:
+# - Simplest temporal fusion (mean pooling)
+# - Fast baseline for ablation studies
+# - No temporal modeling, just aggregation
+# - Frozen backbone for efficiency

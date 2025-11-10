@@ -1,0 +1,10 @@
+# Default Temporal Encoder Configuration
+# This is the main encoder config, can be overridden via command line
+
+defaults:
+  - encoder: prithvi_eo_transformer  # Default: Prithvi-EO + Transformer
+
+# Override options via command line:
+# python train.py model.encoder=prithvi_eo_lstm
+# python train.py model.encoder=satmae_transformer
+# python train.py model.encoder=prithvi_eo_pooling

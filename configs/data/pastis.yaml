@@ -1,0 +1,176 @@
+# PASTIS Dataset Configuration
+# Panoptic Agricultural Satellite Time Series dataset
+
+_target_: tti_seg.data.data_module.TTISegDataModule
+
+# Dataset specification
+dataset_name: "pastis"
+dataset_type: "segmentation"  # "segmentation" or "hazard" or "both"
+
+# Data paths
+data_dir: "${paths.processed_dir}/pastis"
+raw_data_dir: "${paths.raw_dir}/pastis"
+
+# Data splits
+train_split: 0.7
+val_split: 0.15
+test_split: 0.15
+split_method: "random"  # "random" or "spatial" or "predefined"
+split_seed: ${seed}
+
+# Use TorchGeo's PASTIS dataset
+use_torchgeo: true
+torchgeo_kwargs:
+  root: "${data.raw_data_dir}"
+  split: "train"  # Will be overridden for val/test
+  download: true  # Download if not present
+
+# Data preprocessing
+preprocessing:
+  # Cloud masking
+  cloud_mask:
+    enabled: true
+    method: "qa60"  # "qa60" or "fmask"
+    threshold: 0.3  # Cloud probability threshold
+
+  # Vegetation indices
+  compute_indices:
+    enabled: true
+    indices: ["ndvi", "evi"]  # Additional channels
+
+  # Normalization
+  normalization:
+    method: "minmax"  # "minmax", "zscore", or "percentile"
+    per_channel: true
+    clip_range: [0.0, 1.0]
+
+# Temporal settings
+temporal:
+  num_frames: 30  # Number of temporal observations (PASTIS has variable T)
+  sampling_strategy: "uniform"  # "uniform", "random", or "full"
+  min_frames: 12  # Minimum frames required
+  interpolate_missing: true  # Interpolate missing timesteps
+
+# Spatial settings
+spatial:
+  patch_size: 128  # PASTIS patches are 128x128
+  random_crop: false  # Don't crop PASTIS (already small)
+  resize: null  # null to keep original size
+
+# Spectral bands
+spectral:
+  bands: ["B2", "B3", "B4", "B8", "B11", "B12"]  # Sentinel-2 bands
+  num_input_channels: 6  # RGB + NIR + 2xSWIR
+
+# Label settings
+labels:
+  num_classes: 19  # PASTIS has 18 crop types + background
+  ignore_index: 0  # Background class
+  class_names: [
+    "Background",
+    "Wheat",
+    "Barley",
+    "Corn",
+    "Sunflower",
+    "Rapeseed",
+    "Soy",
+    "Sugar Beet",
+    "Alfalfa",
+    "Meadow",
+    "Sorghum",
+    "Peas",
+    "Potatoes",
+    "Orchards",
+    "Vineyards",
+    "Forests",
+    "Urban",
+    "Water",
+    "Other"
+  ]
+
+  # For hazard task (not applicable to PASTIS, but keep for interface)
+  hazard_label: null
+
+# Data augmentation
+augmentation:
+  train:
+    enabled: true
+
+    # Spatial augmentations
+    spatial:
+      random_flip:
+        enabled: true
+        p: 0.5
+        direction: "horizontal"  # "horizontal", "vertical", or "both"
+
+      random_rotate:
+        enabled: true
+        p: 0.5
+        limit: 45  # degrees
+
+      random_scale:
+        enabled: false  # Keep false for PASTIS (small patches)
+        scale_range: [0.8, 1.2]
+
+    # Temporal augmentations
+    temporal:
+      random_temporal_shift:
+        enabled: true
+        p: 0.3
+        max_shift: 5  # timesteps
+
+      random_temporal_dropout:
+        enabled: true
+        p: 0.2
+        dropout_prob: 0.1  # Probability of dropping each frame
+
+    # Spectral augmentations
+    spectral:
+      random_brightness:
+        enabled: true
+        p: 0.3
+        limit: 0.2
+
+      random_contrast:
+        enabled: true
+        p: 0.3
+        limit: 0.2
+
+      random_noise:
+        enabled: true
+        p: 0.2
+        var_limit: [0.001, 0.01]
+
+  val:
+    enabled: false  # No augmentation for validation
+
+  test:
+    enabled: false  # No augmentation for test
+
+# DataLoader settings
+dataloader:
+  batch_size: 8
+  num_workers: 4
+  pin_memory: true
+  persistent_workers: true  # Keep workers alive between epochs
+  prefetch_factor: 2  # Prefetch batches per worker
+
+  # Shuffle
+  shuffle_train: true
+  shuffle_val: false
+  shuffle_test: false
+
+  # Sampling
+  drop_last_train: true  # Drop last incomplete batch
+  drop_last_val: false
+
+# Caching
+cache:
+  enabled: false  # Cache processed samples in memory
+  cache_dir: "${paths.data_dir}/cache/pastis"
+
+# Zarr storage (if using preprocessed Zarr)
+zarr:
+  enabled: false  # Set to true if using Zarr preprocessed data
+  zarr_path: "${data.data_dir}/pastis.zarr"
+  chunk_size: [1, 10, 128, 128]  # [batch, time, height, width]

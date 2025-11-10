@@ -1,0 +1,45 @@
+# Default Paths Configuration
+# Modify this for your specific setup or create local.yaml / cluster.yaml
+
+# Root directories
+root_dir: "."  # Project root
+data_dir: "${paths.root_dir}/data"
+experiments_dir: "${paths.root_dir}/experiments"
+
+# Data subdirectories
+raw_dir: "${paths.data_dir}/raw"
+processed_dir: "${paths.data_dir}/processed"
+interim_dir: "${paths.data_dir}/interim"
+external_dir: "${paths.data_dir}/external"
+cache_dir: "${paths.data_dir}/cache"
+
+# Raw data subdirectories
+pastis_dir: "${paths.raw_dir}/pastis"
+breizhcrops_dir: "${paths.raw_dir}/breizhcrops"
+cropharvest_dir: "${paths.raw_dir}/cropharvest"
+usdm_dir: "${paths.raw_dir}/usdm"
+usda_yields_dir: "${paths.raw_dir}/usda_yields"
+
+# Processed data subdirectories
+track_l_dir: "${paths.processed_dir}/track_l"
+track_m_dir: "${paths.processed_dir}/track_m"
+metadata_dir: "${paths.processed_dir}/metadata"
+
+# Experiment subdirectories
+checkpoints_dir: "${paths.experiments_dir}/checkpoints"
+logs_dir: "${paths.experiments_dir}/logs"
+predictions_dir: "${paths.experiments_dir}/predictions"
+figures_dir: "${paths.experiments_dir}/figures"
+
+# Pretrained models
+pretrained_dir: "${paths.root_dir}/pretrained"
+prithvi_weights: "${paths.pretrained_dir}/prithvi_eo_100m.pth"
+satmae_weights: "${paths.pretrained_dir}/satmae_vit.pth"
+dinov2_weights: "${paths.pretrained_dir}/dinov2_vitb14.pth"
+
+# Notebooks and scripts
+notebooks_dir: "${paths.root_dir}/notebooks"
+scripts_dir: "${paths.root_dir}/scripts"
+
+# Documentation
+docs_dir: "${paths.root_dir}/docs"

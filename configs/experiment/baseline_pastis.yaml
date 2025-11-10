@@ -1,0 +1,88 @@
+# @package _global_
+
+# Baseline Experiment: Train segmentation model on PASTIS dataset
+# This is your first experiment to validate the pipeline
+
+defaults:
+  - override /model/encoder: prithvi_eo
+  - override /data: pastis
+  - override /training: multi_task
+
+# Experiment metadata
+experiment:
+  name: "baseline_pastis_prithvi"
+  tags: ["baseline", "pastis", "prithvi-eo", "segmentation"]
+  notes: "Baseline segmentation on PASTIS using Prithvi-EO encoder"
+
+# Model modifications for baseline
+model:
+  # Use segmentation only (disable hazard head for baseline)
+  hazard_head:
+    enabled: false
+
+  # Disable spatial propagation for baseline
+  spatial_propagation:
+    enabled: false
+
+  # Single task (segmentation only)
+  multi_task:
+    enabled: false
+
+# Data modifications
+data:
+  dataloader:
+    batch_size: 16  # Larger batch for stable training
+    num_workers: 8
+
+  # Temporal settings for PASTIS
+  temporal:
+    num_frames: 30
+    sampling_strategy: "uniform"
+
+# Training modifications
+training:
+  # Higher learning rate for baseline
+  learning_rate: 5e-4
+  weight_decay: 0.05
+
+  # Only segmentation task
+  tasks:
+    segmentation:
+      enabled: true
+      loss_weight: 1.0
+    hazard:
+      enabled: false
+
+  # Simpler loss
+  loss_weighting:
+    method: "static"
+
+# Trainer settings
+trainer:
+  max_epochs: 50
+  devices: 4
+  precision: "16-mixed"
+  gradient_clip_val: 1.0
+
+# Callbacks
+callbacks:
+  model_checkpoint:
+    monitor: "val/iou"
+    mode: "max"
+    save_top_k: 3
+    filename: "baseline_pastis_epoch_{epoch:03d}_iou_{val/iou:.4f}"
+
+  early_stopping:
+    monitor: "val/iou"
+    patience: 10
+    mode: "max"
+
+# Logging
+logger:
+  wandb:
+    project: "tti-seg-baseline"
+    tags: ${experiment.tags}
+    name: ${experiment.name}
+
+# Seed
+seed: 42

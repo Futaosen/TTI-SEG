@@ -1,0 +1,32 @@
+# Server Paths Configuration (for remote training)
+
+# Use env var if set, else default to current working directory
+# Example: export TTI_SEG_ROOT=/data0/youruser/tti-seg
+root_dir: ${oc.env:TTI_SEG_ROOT}
+
+# Data directories
+data_dir: "${paths.root_dir}/data"
+raw_dir: "${paths.data_dir}/raw"
+processed_dir: "${paths.data_dir}/processed"
+interim_dir: "${paths.data_dir}/interim"
+external_dir: "${paths.data_dir}/external"
+cache_dir: "${paths.data_dir}/cache"
+
+# Raw data subdirectories
+pastis_dir: "${paths.raw_dir}/pastis"
+breizhcrops_dir: "${paths.raw_dir}/breizhcrops"
+cropharvest_dir: "${paths.raw_dir}/cropharvest"
+
+# Processed data
+track_l_dir: "${paths.processed_dir}/track_l"
+metadata_dir: "${paths.processed_dir}/metadata"
+
+# Experiments and outputs
+experiments_dir: "${paths.root_dir}/experiments"
+checkpoints_dir: "${paths.experiments_dir}/checkpoints"
+logs_dir: "${paths.experiments_dir}/logs"
+predictions_dir: "${paths.experiments_dir}/predictions"
+figures_dir: "${paths.experiments_dir}/figures"
+
+# Pretrained models
+pretrained_dir: "${paths.root_dir}/pretrained"

@@ -1,0 +1,143 @@
+# Multi-Task Training Configuration
+# For joint segmentation and hazard prediction
+
+defaults:
+  - optimizer: adamw
+  - scheduler: cosine
+  - _self_
+
+# Training strategy
+strategy: "multi_task"  # "single_task_seg", "single_task_hazard", "multi_task"
+
+# Optimizer (filled by defaults/optimizer)
+optimizer: ???
+
+# Learning rate scheduler (filled by defaults/scheduler)
+scheduler: ???
+
+# Learning rate
+learning_rate: 1e-4
+weight_decay: 0.01
+
+# Gradient clipping
+gradient_clip_val: 1.0
+gradient_clip_algorithm: "norm"  # "norm" or "value"
+
+# Mixed precision
+use_amp: true  # Automatic Mixed Precision
+amp_level: "O1"  # O0, O1, O2, O3
+
+# Batch size and accumulation
+batch_size: ${data.dataloader.batch_size}
+accumulate_grad_batches: ${trainer.accumulate_grad_batches}
+effective_batch_size: ${eval:"${training.batch_size} * ${training.accumulate_grad_batches} * ${trainer.devices}"}
+
+# Epochs
+max_epochs: ${trainer.max_epochs}
+warmup_epochs: 5  # Linear warmup
+
+# Task-specific settings
+tasks:
+  segmentation:
+    enabled: true
+    loss_weight: 1.0
+    metrics: ["iou", "dice", "f1", "accuracy"]
+
+  hazard:
+    enabled: true
+    loss_weight: 0.5
+    metrics: ["accuracy", "precision", "recall", "f1", "auc"]
+
+# Loss weighting strategy
+loss_weighting:
+  method: "static"  # "static", "uncertainty", "gradnorm", "dwa"
+
+  # Uncertainty weighting (homoscedastic uncertainty)
+  uncertainty:
+    learnable: true
+    init_log_var: 0.0
+
+  # GradNorm
+  gradnorm:
+    alpha: 1.5  # Restoring force
+
+  # Dynamic Weight Average
+  dwa:
+    temperature: 2.0
+
+# Regularization
+regularization:
+  label_smoothing: 0.0  # Label smoothing for segmentation
+  dropout: 0.1  # Dropout rate
+  droppath: 0.1  # Stochastic depth
+
+  # Mixup/CutMix (for augmentation)
+  mixup:
+    enabled: false
+    alpha: 0.2
+
+  cutmix:
+    enabled: false
+    alpha: 1.0
+
+# Training curriculum
+curriculum:
+  enabled: false  # Curriculum learning
+  strategy: "easy_to_hard"  # Training order
+
+  # Freeze/unfreeze schedule
+  freeze_schedule:
+    enabled: false
+    # Unfreeze backbone after N epochs
+    unfreeze_backbone_epoch: 10
+
+# Validation
+validation:
+  check_val_every_n_epoch: ${trainer.check_val_every_n_epoch}
+  val_check_interval: null  # Check within epoch (e.g., 0.5 for twice per epoch)
+
+  # Compute metrics
+  compute_metrics: true
+
+  # Save predictions
+  save_predictions: false
+  num_predictions_to_save: 10
+
+# Logging
+logging:
+  log_every_n_steps: ${trainer.log_every_n_steps}
+
+  # What to log
+  log_learning_rate: true
+  log_gradient_norm: true
+  log_parameter_norm: false
+
+  # Histograms
+  log_histograms: false
+  histogram_freq: 10  # Every N epochs
+
+# Checkpointing
+checkpointing:
+  save_top_k: ${callbacks.model_checkpoint.save_top_k}
+  save_last: ${callbacks.model_checkpoint.save_last}
+  monitor: ${callbacks.model_checkpoint.monitor}
+  mode: ${callbacks.model_checkpoint.mode}
+
+  # Save frequency
+  every_n_epochs: null  # Save every N epochs (null = use monitor)
+  every_n_train_steps: null  # Save every N train steps
+
+# Early stopping
+early_stopping:
+  enabled: true
+  monitor: ${callbacks.early_stopping.monitor}
+  patience: ${callbacks.early_stopping.patience}
+  mode: ${callbacks.early_stopping.mode}
+  min_delta: ${callbacks.early_stopping.min_delta}
+
+# Reproducibility
+deterministic: ${trainer.deterministic}
+benchmark: ${trainer.benchmark}
+
+# Profiling (for debugging)
+profiler: null  # "simple", "advanced", or null

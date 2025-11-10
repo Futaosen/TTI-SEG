@@ -1,0 +1,33 @@
+# Temporal Encoder: SatMAE + Transformer Fusion
+# Alternative backbone (if Prithvi-EO is not available)
+
+_target_: tti_seg.models.encoders.TemporalEncoder
+
+# Backbone configuration
+backbone: satmae
+in_channels: ${data.num_input_channels}
+pretrained: true
+freeze_backbone: false
+num_trainable_blocks: 6  # SatMAE has 24 layers, train last 6
+img_size: ${data.img_size}
+use_gradient_checkpointing: true  # SatMAE-Large is big, use checkpointing
+
+# Feature extraction
+extract_intermediate_features: true
+feature_extraction_blocks: [6, 12, 18, 24]  # For 24-layer model
+
+# Temporal fusion
+fusion_type: transformer
+
+fusion_config:
+  num_heads: 16  # SatMAE-L has 1024 dim, use more heads
+  num_layers: 4
+  mlp_ratio: 4.0
+  dropout: 0.1
+  use_positional_encoding: true
+  max_seq_len: 50
+
+# Notes:
+# - SatMAE is a large ViT (1024 dim) trained with MAE on satellite imagery
+# - Gradient checkpointing recommended due to model size
+# - Strong self-supervised features

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install linters
+        run: |
+          python -m pip install --upgrade pip
+          pip install black isort flake8
+
+      - name: Black (check)
+        run: |
+          black --check tti_seg tests scripts || (echo "Run 'make format' locally" && exit 1)
+
+      - name: isort (check)
+        run: |
+          isort --profile black --check-only tti_seg tests scripts || (echo "Run 'make format' locally" && exit 1)
+
+      - name: flake8
+        run: |
+          flake8 tti_seg tests --max-line-length=100
+
+  # Optional tests job: enable by removing the 'if: false' line
+  tests:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install deps (may be heavy)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[dev]
+      - name: Run fast tests (no GPU, no slow)
+        run: |
+          make test-fast

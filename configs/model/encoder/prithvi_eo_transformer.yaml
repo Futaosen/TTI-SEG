@@ -1,0 +1,33 @@
+# Temporal Encoder: Prithvi-EO + Transformer Fusion
+# Primary configuration for TTI-Seg
+
+_target_: tti_seg.models.encoders.TemporalEncoder
+
+# Backbone configuration
+backbone: prithvi-eo
+in_channels: ${data.num_input_channels}  # Link to data config
+pretrained: true
+freeze_backbone: false
+num_trainable_blocks: 4  # Train last 4 transformer blocks
+img_size: ${data.img_size}
+use_gradient_checkpointing: false  # Set to true if memory is limited
+
+# Feature extraction
+extract_intermediate_features: true  # For FPN/UPerNet
+feature_extraction_blocks: [3, 6, 9, 12]  # Extract from blocks 3, 6, 9, 12
+
+# Temporal fusion
+fusion_type: transformer
+
+fusion_config:
+  num_heads: 12
+  num_layers: 4
+  mlp_ratio: 4.0
+  dropout: 0.1
+  use_positional_encoding: true
+  max_seq_len: 50  # Maximum number of timesteps
+
+# Notes:
+# - Prithvi-EO is a ViT trained on 1TB of HLS satellite data
+# - Transformer fusion captures long-range temporal dependencies
+# - Multi-scale features (1/4, 1/8, 1/16, 1/32) for decoder

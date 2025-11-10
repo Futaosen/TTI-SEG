@@ -1,0 +1,55 @@
+# TTI-Seg .gitattributes
+# Ensures consistent handling across platforms
+
+# Auto detect text files and normalize line endings to LF
+* text=auto
+
+# Source code
+*.py text eol=lf
+*.sh text eol=lf
+*.bash text eol=lf
+
+# Configuration files
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.ini text eol=lf
+*.cfg text eol=lf
+
+# Documentation
+*.md text eol=lf
+*.rst text eol=lf
+*.txt text eol=lf
+
+# Scripts
+*.js text eol=lf
+*.ts text eol=lf
+
+# Notebooks (treat as binary to avoid conflicts)
+*.ipynb binary
+
+# Images
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+
+# Archives
+*.zip binary
+*.tar binary
+*.gz binary
+
+# Model files
+*.pth binary
+*.pt binary
+*.ckpt binary
+*.h5 binary
+
+# Data files
+*.zarr binary
+*.nc binary
+*.tif binary
+*.tiff binary

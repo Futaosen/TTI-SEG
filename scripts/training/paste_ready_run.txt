@@ -1,0 +1,141 @@
+# TTI-Seg Paste-Ready Commands (Server + Local)
+# Use: open this file, copy the block you need, paste into your shell.
+
+# ==============================================================================
+# 1) 4‑GPU PASTIS baseline (moderate) – background with WandB
+# ==============================================================================
+source ~/miniconda3/etc/profile.d/conda.sh && conda activate tti-seg && \
+export TTI_SEG_ROOT=/data0/ycyyxxu/Jac11e_Projekt/TTI_SEG && cd "$TTI_SEG_ROOT" && \
+export HYDRA_FULL_ERROR=1 NCCL_ASYNC_ERROR_HANDLING=1 && \
+if pgrep -f "scripts/train.py" >/dev/null; then pkill -SIGTERM -f scripts/train.py || true; sleep 5; fi && \
+mkdir -p logs checkpoints && TS=$(date +%Y%m%d_%H%M%S) && RUN_NAME="pastis_baseline_${TS}" && \
+nohup python -u scripts/train.py \
+  paths=server \
+  ++data.dataset=pastis \
+  data.data_dir=./data/raw/pastis \
+  ++data.batch_size=12 \
+  ++data.num_workers=8 \
+  ++data.normalize=minmax \
+  ++data.num_frames=20 \
+  model.hazard_head=null \
+  +model.num_classes=19 \
+  +model.ignore_index=0 \
+  model.seg_head.num_classes=19 \
+  trainer.devices=4 \
+  trainer.strategy=ddp \
+  trainer.max_epochs=10 \
+  logger.use_wandb=true \
+  logger.wandb.project=tti-seg \
+  logger.wandb.name="${RUN_NAME}" \
+  logger.wandb.tags='[baseline,pastis,ddp,4gpu]' \
+  > "logs/train_${TS}.log" 2>&1 & echo $! > "logs/train_${TS}.pid" && \
+echo "PID=$(cat logs/train_${TS}.pid) | LOG=logs/train_${TS}.log | RUN=${RUN_NAME}" && \
+sleep 10 && grep -h "wandb.ai" "logs/train_${TS}.log" | tail -1 || echo "WandB link not yet available" && \
+tail -n 50 "logs/train_${TS}.log"
+
+# If NCCL errors occur, try before launching:
+# export NCCL_IB_DISABLE=1 NCCL_P2P_DISABLE=0
+
+
+# ==============================================================================
+# 2) Quick 1‑GPU sanity run (catches config issues fast)
+# ==============================================================================
+export TTI_SEG_ROOT=/data0/ycyyxxu/Jac11e_Projekt/TTI_SEG && cd "$TTI_SEG_ROOT"
+python -u scripts/train.py \
+  paths=server \
+  ++data.dataset=pastis \
+  data.data_dir=./data/raw/pastis \
+  ++data.batch_size=8 \
+  ++data.num_workers=4 \
+  ++data.normalize=minmax \
+  ++data.num_frames=16 \
+  model.hazard_head=null \
+  +model.num_classes=19 \
+  +model.ignore_index=0 \
+  model.seg_head.num_classes=19 \
+  trainer.devices=1 \
+  trainer.strategy=auto \
+  trainer.max_epochs=1 \
+  logger.use_wandb=true \
+  logger.wandb.project=tti-seg \
+  logger.wandb.name="pastis_local_sanity"
+
+
+# ==============================================================================
+# 3) Download/prepare datasets with code (best‑effort)
+# ==============================================================================
+cd "$TTI_SEG_ROOT"
+python scripts/download_needed_datasets.py --all \
+  --pastis-root ./data/raw/pastis \
+  --track-l-output ./data/track_l/full/track_l.zarr
+
+# Generate Track‑L from PASTIS (after PASTIS is present)
+python scripts/download_needed_datasets.py \
+  --track-l-from-pastis \
+  --pastis-root ./data/raw/pastis \
+  --track-l-output ./data/processed/track_l/track_l.zarr \
+  --track-l-samples 1000
+
+
+# ==============================================================================
+# 4) Monitoring & management (copy any you need)
+# ==============================================================================
+# Quick status (if scripts are present)
+./quick_status.sh
+
+# View filtered logs of latest run
+./view_logs.sh
+
+# Tail current log (replace TS if needed)
+tail -f logs/train_*.log
+
+# Watch GPU usage
+watch -n 2 nvidia-smi
+
+# Stop training gracefully (saves checkpoint)
+pkill -SIGTERM -f scripts/train.py
+
+
+# ==============================================================================
+# 5) Resume from last checkpoint (example)
+# ==============================================================================
+export TTI_SEG_ROOT=/data0/ycyyxxu/Jac11e_Projekt/TTI_SEG && cd "$TTI_SEG_ROOT"
+CKPT=$(ls -t checkpoints/*.ckpt 2>/dev/null | head -1) && echo "Resuming: $CKPT"
+python -u scripts/train.py \
+  paths=server \
+  ++data.dataset=pastis \
+  data.data_dir=./data/raw/pastis \
+  ++data.batch_size=12 \
+  ++data.num_workers=8 \
+  ++data.normalize=minmax \
+  ++data.num_frames=20 \
+  model.hazard_head=null \
+  +model.num_classes=19 \
+  +model.ignore_index=0 \
+  model.seg_head.num_classes=19 \
+  trainer.devices=4 \
+  trainer.strategy=ddp \
+  trainer.max_epochs=100 \
+  ckpt_path="$CKPT" \
+  logger.use_wandb=true \
+  logger.wandb.project=tti-seg \
+  logger.wandb.name="resume_${TS:-now}"
+
+
+# ==============================================================================
+# 6) Troubleshooting quickies
+# ==============================================================================
+# Show last 100 lines of latest log
+tail -n 100 $(ls -t logs/train_*.log | head -1)
+
+# Find any errors in logs
+grep -iE "error|exception|failed|traceback" -n logs/train_*.log | tail -20
+
+# Verify GPUs (Python)
+python - <<'PY'
+import torch
+print('GPUs:', torch.cuda.device_count())
+for i in range(torch.cuda.device_count()):
+    print(i, torch.cuda.get_device_name(i))
+PY
+

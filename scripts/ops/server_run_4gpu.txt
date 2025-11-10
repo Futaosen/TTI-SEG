@@ -1,0 +1,59 @@
+# TTI-Seg — Paste-Ready 4‑GPU Baseline (run these on the SERVER)
+
+# 1) Activate environment and move to project
+source ~/miniconda3/etc/profile.d/conda.sh && conda activate tti-seg
+export TTI_SEG_ROOT=/data0/ycyyxxu/Jac11e_Projekt/TTI_SEG
+cd "$TTI_SEG_ROOT"
+
+# 2) Helpful env flags
+export HYDRA_FULL_ERROR=1
+export NCCL_ASYNC_ERROR_HANDLING=1
+
+# If NCCL init errors occur, try this before launching:
+# export NCCL_IB_DISABLE=1
+# export NCCL_P2P_DISABLE=0
+
+# 3) Stop any existing run (graceful)
+if pgrep -f "scripts/train.py" >/dev/null; then
+  echo "Stopping existing training..."
+  pkill -SIGTERM -f scripts/train.py || true
+  sleep 5
+fi
+
+# 4) Launch 4‑GPU baseline in background (WandB ON)
+mkdir -p logs checkpoints
+TS=$(date +%Y%m%d_%H%M%S)
+RUN_NAME="pastis_baseline_${TS}"
+
+nohup python -u scripts/train.py \
+  paths=server \
+  ++data.dataset=pastis \
+  data.data_dir=./data/raw/pastis \
+  ++data.batch_size=12 \
+  ++data.num_workers=8 \
+  ++data.normalize=minmax \
+  ++data.num_frames=20 \
+  model.hazard_head=null \
+  +model.num_classes=19 \
+  +model.ignore_index=0 \
+  model.seg_head.num_classes=19 \
+  trainer.devices=4 \
+  trainer.strategy=ddp \
+  trainer.max_epochs=10 \
+  logger.use_wandb=true \
+  logger.wandb.project=tti-seg \
+  logger.wandb.name="${RUN_NAME}" \
+  logger.wandb.tags='[baseline,pastis,ddp,4gpu]' \
+  > "logs/train_${TS}.log" 2>&1 & echo $! > "logs/train_${TS}.pid"
+
+echo "PID=$(cat logs/train_${TS}.pid)"
+echo "LOG=logs/train_${TS}.log"
+echo "RUN=${RUN_NAME}"
+
+# 5) Quick startup check
+sleep 10
+echo "WandB link:"
+grep -h "wandb.ai" "logs/train_${TS}.log" | tail -1 || echo "(not yet available)"
+echo "--- Last 60 log lines ---"
+tail -n 60 "logs/train_${TS}.log" || true
+

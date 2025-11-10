@@ -1,0 +1,64 @@
+# SatMAE Backbone Configuration
+#
+# SatMAE: Satellite Masked Autoencoder
+#
+# Model Details:
+# - Architecture: Vision Transformer Large (ViT-L/16)
+# - Parameters: 300M+
+# - Embedding Dimension: 1024
+# - Depth: 24 transformer blocks
+# - Attention Heads: 16
+# - Patch Size: 16x16
+# - Image Size: 224x224
+#
+# Pretraining:
+# - Dataset: fMoW-Sentinel (Functional Map of the World)
+# - Method: Masked Autoencoder (MAE) with temporal and spectral masking
+# - Input Bands: 10 (all Sentinel-2 bands)
+#
+# Adaptation for TTI-SEG:
+# - Perfect match: 10 bands → 10 bands (no adaptation needed!)
+# - Multi-scale feature extraction at layers [6, 12, 18, 24]
+# - Larger model provides richer features than Prithvi
+#
+# Performance Characteristics:
+# - Best for: Sentinel-2 satellite imagery (perfect domain match)
+# - Strengths: Largest model, temporal + spectral pretraining, no band mismatch
+# - Considerations: Higher computational cost, more parameters to fine-tune
+#
+# References:
+# - Paper: https://arxiv.org/abs/2207.08051
+# - GitHub: https://github.com/sustainlab-group/SatMAE
+# - Model: https://github.com/sustainlab-group/SatMAE/releases
+
+_target_: tti_seg.models.backbones.satmae_adapter.SatMAEBackbone
+
+# Input Configuration
+in_channels: 10  # Perfect match with Sentinel-2!
+image_size: 224
+patch_size: 16
+
+# Architecture
+embed_dim: 1024  # Larger than Prithvi (768)
+depth: 24        # Deeper than Prithvi (12)
+num_heads: 16
+mlp_ratio: 4.0
+
+# Pretrained Weights
+pretrained: true
+pretrained_path: null  # Auto-download if null
+
+# Feature Extraction
+# Extract at quarter intervals: 1/4, 1/2, 3/4, full depth
+output_layers: [6, 12, 18, 24]
+
+# Training Strategy
+freeze: false  # Set to true for feature extraction only
+
+# Notes:
+# - Largest model among the three options (1024 dim, 24 layers)
+# - No band adaptation needed (10 → 10) = cleaner transfer learning
+# - Best pretrained on Sentinel-2 temporal data (perfect domain match)
+# - Recommended encoder_lr_multiplier: 0.1 (10% of decoder LR)
+# - May need more GPU memory than Prithvi due to larger size
+# - Expected to perform best due to perfect domain/band alignment

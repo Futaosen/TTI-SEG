@@ -1,0 +1,26 @@
+# SatMAE Encoder Configuration
+#
+# SatMAE (Satellite Masked Autoencoder)
+# - Trained on fMoW-Sentinel temporal data
+# - Perfect 10-band match with Sentinel-2
+# - ViT-Large/16 (larger than Prithvi)
+#
+# Paper: https://arxiv.org/abs/2207.08051
+# GitHub: https://github.com/sustainlab-group/SatMAE
+
+_target_: tti_seg.models.backbones.satmae_adapter.create_satmae_backbone
+
+# Model architecture
+in_channels: 10  # Sentinel-2 bands (perfect match!)
+pretrained: true
+freeze: false  # Finetune from pretrained
+
+# Override default config if needed
+# image_size: 224
+# patch_size: 16
+# embed_dim: 1024  # Larger than Prithvi
+# depth: 24
+# num_heads: 16
+
+# Output layers for FPN (ViT-Large has 24 layers)
+output_layers: [6, 12, 18, 24]

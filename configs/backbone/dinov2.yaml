@@ -1,0 +1,86 @@
+# DINOv2 Backbone Configuration
+#
+# Meta's DINOv2: Self-Supervised Vision Transformer
+#
+# Model Details:
+# - Architecture: Vision Transformer Large (ViT-L/14)
+# - Parameters: 300M+
+# - Embedding Dimension: 1024
+# - Depth: 24 transformer blocks
+# - Attention Heads: 16
+# - Patch Size: 14x14 (smaller than Prithvi/SatMAE)
+# - Image Size: 224x224
+# - Special Feature: Register tokens for improved feature quality
+#
+# Pretraining:
+# - Dataset: ImageNet-22k + curated natural images
+# - Method: Self-supervised DINO (knowledge distillation)
+# - Input Bands: 3 (RGB only)
+#
+# Adaptation for TTI-SEG:
+# - Input channels adapted from 3 → 10 bands
+# - RGB weights averaged/replicated for multi-spectral bands
+# - Multi-scale feature extraction at layers [6, 12, 18, 24]
+# - Uses register tokens (DINOv2 innovation)
+#
+# Performance Characteristics:
+# - Best for: Transfer learning from natural images
+# - Strengths: Strong visual features, robust representations
+# - Considerations: Domain shift (natural → satellite), band mismatch (3 → 10)
+# - Trade-off: May require more fine-tuning but brings diverse visual priors
+#
+# Domain Adaptation Strategy:
+# - Use lower learning rate for encoder (0.05x vs 0.1x)
+# - May benefit from longer fine-tuning
+# - Consider gradual unfreezing approach
+#
+# References:
+# - Paper: https://arxiv.org/abs/2304.07193
+# - HuggingFace: https://huggingface.co/facebook/dinov2-large
+# - GitHub: https://github.com/facebookresearch/dinov2
+
+_target_: tti_seg.models.backbones.dinov2_adapter.DINOv2Backbone
+
+# Input Configuration
+in_channels: 10  # Adapted from RGB (3) to Sentinel-2 (10)
+image_size: 224
+patch_size: 14   # Smaller patches = finer-grained features
+
+# Architecture
+embed_dim: 1024  # Same as SatMAE, larger than Prithvi
+depth: 24        # Same as SatMAE, deeper than Prithvi
+num_heads: 16
+mlp_ratio: 4.0
+
+# Pretrained Weights
+pretrained: true
+pretrained_path: null  # Auto-download from HuggingFace if null
+
+# Feature Extraction
+# Extract at quarter intervals: 1/4, 1/2, 3/4, full depth
+output_layers: [6, 12, 18, 24]
+
+# Training Strategy
+freeze: false  # Set to true for feature extraction only
+
+# DINOv2-Specific Features
+use_registers: true  # Use register tokens for better features
+
+# Notes:
+# - Larger domain shift than Prithvi/SatMAE (natural images → satellite)
+# - Benefits from strong general visual representations
+# - Recommended encoder_lr_multiplier: 0.05 (5% of decoder LR, lower than others)
+# - May need longer warmup period for adaptation
+# - Register tokens provide improved feature quality
+# - Smaller patch size (14 vs 16) = more spatial detail
+# - Consider freezing early layers and fine-tuning later layers first
+#
+# Fine-tuning Strategies:
+# 1. Feature extraction: freeze=true, train only decoder
+# 2. Full fine-tuning: freeze=false, encoder_lr_multiplier=0.05
+# 3. Gradual unfreezing: Start frozen, progressively unfreeze from top
+#
+# Expected Performance:
+# - May lag behind Prithvi/SatMAE initially due to domain shift
+# - Can catch up with sufficient fine-tuning
+# - May generalize better to diverse downstream tasks

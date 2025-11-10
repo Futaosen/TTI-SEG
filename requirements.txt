@@ -1,0 +1,116 @@
+# TTI-Seg Requirements
+# Python 3.10+ required
+
+# PyTorch (install with CUDA support separately if needed)
+# For CUDA 12.1: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+torch>=2.1.0
+torchvision>=0.16.0
+torchaudio>=2.1.0
+
+# PyTorch Lightning ecosystem
+lightning>=2.1.0
+torchmetrics>=1.2.0
+
+# TorchGeo and geospatial
+torchgeo>=0.5.1
+rasterio>=1.3.8
+geopandas>=0.14.0
+shapely>=2.0.1
+fiona>=1.9.4
+pyproj>=3.6.0
+
+# Scientific computing
+numpy>=1.24.3,<2.0.0
+scipy>=1.11.1
+pandas>=2.0.3
+xarray>=2023.6.0
+dask[complete]>=2023.6.0
+zarr>=2.14.2
+h5py>=3.9.0
+pyarrow>=12.0.1
+fastparquet>=2023.7.0
+
+# Computer vision
+opencv-python>=4.8.0
+scikit-image>=0.21.0
+Pillow>=10.0.0
+albumentations>=1.3.1
+
+# Machine learning
+scikit-learn>=1.3.0
+scikit-learn-extra>=0.3.0
+
+# MMSegmentation and OpenMMLab
+openmim>=0.3.9
+mmsegmentation>=1.2.1
+mmcv>=2.1.0
+mmengine>=0.9.0
+
+# Hugging Face
+transformers>=4.33.0
+timm>=0.9.7
+accelerate>=0.23.0
+
+# Configuration and logging
+hydra-core>=1.3.2
+omegaconf>=2.3.0
+hydra-colorlog>=1.2.0
+hydra-optuna-sweeper>=1.2.0
+wandb>=0.15.8
+tensorboard>=2.14.0
+
+# Dataset-specific
+cropharvest>=0.4.2
+
+# Visualization
+matplotlib>=3.7.2
+seaborn>=0.12.2
+plotly>=5.16.1
+
+# Utilities
+einops>=0.6.1
+tqdm>=4.65.0
+pyyaml>=6.0
+requests>=2.31.0
+
+# Segmentation models
+segmentation-models-pytorch>=0.3.3
+
+# Graph neural networks (optional, for graph propagation module)
+torch-geometric>=2.4.0
+torch-scatter>=2.1.2
+torch-sparse>=0.6.18
+
+# Uncertainty quantification
+uncertainty-toolbox>=0.1.1
+
+# Development tools
+jupyter>=1.0.0
+jupyterlab>=4.0.3
+ipython>=8.14.0
+ipykernel>=6.25.0
+ipywidgets>=8.1.0
+notebook>=7.0.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-xdist>=3.3.1
+pytest-timeout>=2.1.0
+
+# Code quality
+black>=23.7.0
+isort>=5.12.0
+flake8>=6.0.0
+mypy>=1.4.1
+pre-commit>=3.3.3
+
+# Type stubs
+types-PyYAML
+types-requests
+types-tqdm
+
+# Documentation
+sphinx>=7.1.1
+sphinx-rtd-theme>=1.3.0
+sphinx-autodoc-typehints>=1.24.0

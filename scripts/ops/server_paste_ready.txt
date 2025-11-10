@@ -1,0 +1,165 @@
+# TTI‑Seg — Paste‑Ready Commands (SERVER‑SIDE)
+
+# Use these directly on the server shell (no ssh). Copy one block at a time.
+
+# =====================================================================
+# 0) Pre‑flight (env + path)
+# =====================================================================
+source ~/miniconda3/etc/profile.d/conda.sh && conda activate tti-seg
+export TTI_SEG_ROOT=/data0/ycyyxxu/Jac11e_Projekt/TTI_SEG
+cd "$TTI_SEG_ROOT"
+export HYDRA_FULL_ERROR=1
+export NCCL_ASYNC_ERROR_HANDLING=1
+
+# Optional NCCL fallbacks if init issues occur:
+# export NCCL_IB_DISABLE=1
+# export NCCL_P2P_DISABLE=0
+
+
+# =====================================================================
+# 1) 1‑GPU sanity run (quick config check)
+# =====================================================================
+python -u scripts/train.py \
+  paths=server \
+  ++data.dataset=pastis \
+  data.data_dir=./data/raw/pastis \
+  ++data.batch_size=8 \
+  ++data.num_workers=4 \
+  ++data.normalize=minmax \
+  ++data.num_frames=16 \
+  model.hazard_head=null \
+  +model.num_classes=19 \
+  +model.ignore_index=0 \
+  model.seg_head.num_classes=19 \
+  trainer.devices=1 \
+  trainer.strategy=auto \
+  trainer.max_epochs=1 \
+  logger.use_wandb=false
+
+
+# =====================================================================
+# 2) 4‑GPU baseline (moderate; background + WandB)
+# =====================================================================
+mkdir -p logs checkpoints
+TS=$(date +%Y%m%d_%H%M%S)
+RUN_NAME="pastis_baseline_${TS}"
+
+# Stop existing job gracefully (if any)
+pgrep -f "scripts/train.py" >/dev/null && { pkill -SIGTERM -f scripts/train.py || true; sleep 5; }
+
+nohup python -u scripts/train.py \
+  paths=server \
+  ++data.dataset=pastis \
+  data.data_dir=./data/raw/pastis \
+  ++data.batch_size=12 \
+  ++data.num_workers=8 \
+  ++data.normalize=minmax \
+  ++data.num_frames=20 \
+  model.hazard_head=null \
+  +model.num_classes=19 \
+  +model.ignore_index=0 \
+  model.seg_head.num_classes=19 \
+  trainer.devices=4 \
+  trainer.strategy=ddp \
+  trainer.max_epochs=10 \
+  logger.use_wandb=true \
+  logger.wandb.project=tti-seg \
+  logger.wandb.name="${RUN_NAME}" \
+  logger.wandb.tags='[baseline,pastis,ddp,4gpu]' \
+  > "logs/train_${TS}.log" 2>&1 & echo $! > "logs/train_${TS}.pid"
+
+echo "PID=$(cat logs/train_${TS}.pid)"
+echo "LOG=logs/train_${TS}.log"
+echo "RUN=${RUN_NAME}"
+
+sleep 10
+grep -h "wandb.ai" "logs/train_${TS}.log" | tail -1 || echo "WandB link not yet available"
+tail -n 60 "logs/train_${TS}.log" || true
+
+
+# =====================================================================
+# 3) Datasets (best‑effort downloads)
+# =====================================================================
+# PASTIS (TorchGeo; resumes partial downloads)
+python scripts/data/download_pastis.py --root ./data/raw/pastis
+
+# Synthetic Track‑L
+python scripts/data/generate_track_l_synthetic.py \
+  --output-dir data/track_l/full \
+  --num-samples 200 \
+  --num-timesteps 30 \
+  --image-size 128 \
+  --seed 42
+
+# Track‑L from PASTIS (non‑interactive overwrite)
+python scripts/download_needed_datasets.py \
+  --track-l-from-pastis \
+  --pastis-root ./data/raw/pastis \
+  --track-l-output ./data/processed/track_l/track_l.zarr \
+  --track-l-samples 1000 \
+  --force-overwrite
+
+
+# =====================================================================
+# 4) Monitoring & management
+# =====================================================================
+# Tail logs (latest)
+tail -f logs/train_*.log
+
+# Watch GPUs
+watch -n 2 nvidia-smi
+
+# WandB link (latest)
+grep -h "wandb.ai" logs/train_*.log 2>/dev/null | tail -1 || echo "No link yet"
+
+# List latest checkpoints
+ls -lht checkpoints/*.ckpt 2>/dev/null | head -10
+
+# Stop training (graceful / force)
+pgrep -f "scripts/train.py" >/dev/null && pkill -SIGTERM -f scripts/train.py || echo "No training process"
+# pkill -SIGKILL -f scripts/train.py  # (force)
+
+
+# =====================================================================
+# 5) Resume from last checkpoint (background)
+# =====================================================================
+CKPT=$(ls -t checkpoints/*.ckpt 2>/dev/null | head -1)
+if [ -z "$CKPT" ]; then echo "No checkpoint found"; else
+  TS=$(date +%Y%m%d_%H%M%S)
+  RUN_NAME="resume_${TS}"
+  nohup python -u scripts/train.py \
+    paths=server \
+    ++data.dataset=pastis \
+    data.data_dir=./data/raw/pastis \
+    ++data.batch_size=12 \
+    ++data.num_workers=8 \
+    ++data.normalize=minmax \
+    ++data.num_frames=20 \
+    model.hazard_head=null \
+    +model.num_classes=19 \
+    +model.ignore_index=0 \
+    model.seg_head.num_classes=19 \
+    trainer.devices=4 \
+    trainer.strategy=ddp \
+    trainer.max_epochs=100 \
+    ckpt_path="$CKPT" \
+    logger.use_wandb=true \
+    logger.wandb.project=tti-seg \
+    logger.wandb.name="$RUN_NAME" \
+    > "logs/train_${TS}.log" 2>&1 & echo $! > "logs/train_${TS}.pid"
+  echo "Resuming from: $CKPT"
+fi
+
+
+# =====================================================================
+# 6) Troubleshooting quickies
+# =====================================================================
+tail -n 100 $(ls -t logs/train_*.log | head -1)
+grep -iE "error|exception|failed|traceback|oom|nccl" -n logs/train_*.log | tail -20
+python - <<'PY'
+import torch
+print('GPUs:', torch.cuda.device_count())
+for i in range(torch.cuda.device_count()):
+    print(i, torch.cuda.get_device_name(i))
+PY
+

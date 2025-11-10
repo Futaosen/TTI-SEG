@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  tti-seg:
+    build: .
+    image: tti-seg:latest
+    container_name: tti-seg
+
+    # GPU support
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+    # Volumes
+    volumes:
+      - .:/workspace
+      - ./data:/workspace/data
+      - ./outputs:/workspace/outputs
+      - ./checkpoints:/workspace/checkpoints
+
+    # Environment
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - PYTHONUNBUFFERED=1
+      - WANDB_API_KEY=${WANDB_API_KEY}
+
+    # Network
+    network_mode: host
+
+    # Keep container running
+    stdin_open: true
+    tty: true
+
+    # Command
+    command: /bin/bash
+
+# Usage:
+# Build: docker-compose build
+# Run: docker-compose up -d
+# Exec: docker-compose exec tti-seg bash
+# Train: docker-compose exec tti-seg python scripts/train.py

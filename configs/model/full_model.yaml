@@ -1,0 +1,86 @@
+# Full TTI-Seg Model Configuration
+# Combines encoder, segmentation head, hazard head, and optional spatial propagation
+
+defaults:
+  - _self_
+
+_target_: tti_seg.models.tti_seg_model.TTISegModel
+
+# Model components (filled by defaults above)
+encoder:
+  backbone: prithvi-eo
+  in_channels: 10
+  fusion_type: transformer
+  pretrained: false
+  freeze_backbone: false
+  num_trainable_blocks: 4
+  extract_intermediate_features: true
+  feature_extraction_blocks: [3, 6, 9, 12]
+  img_size: 224
+
+# Decoder configuration (SimpleDecoder)
+decoder:
+  decoder_type: simple
+  in_channels: 768
+  out_channels: 64
+  num_upsampling_stages: 4
+  upsampling_method: bilinear
+  use_batch_norm: true
+
+# Segmentation head (pixel-wise logits)
+seg_head:
+  in_channels: 64
+  num_classes: 2
+  hidden_channels: 64
+  dropout_rate: 0.1
+  use_auxiliary: false
+
+# Hazard head (region-level; optional)
+hazard_head:
+  output_type: binary
+  in_features: 64
+  dropout_rate: 0.3
+  pooling_type: avg
+  use_segmentation_input: true
+
+# Optional components (omit spatial_propagation for baseline)
+
+# Multi-task learning
+multi_task:
+  enabled: true
+  task_weights:
+    segmentation: 1.0  # Weight for segmentation loss
+    hazard: 0.5  # Weight for hazard prediction loss
+
+  # Dynamic task weighting
+  dynamic_weighting: false  # Use uncertainty-based weighting
+  weighting_method: "uncertainty"  # "uncertainty" or "gradnorm"
+
+# Loss functions
+loss:
+  # Weights for multi-task loss
+  seg_loss_weight: 1.0
+  hazard_loss_weight: 0.5
+  aux_loss_weight: 0.0
+  propagation_loss_weight: 0.0
+  # Segmentation loss type
+  seg_loss_type: ce_dice
+  # Hazard task type
+  hazard_task: binary
+  # Ensure consistency with dataset ignore index
+  ignore_index: -1
+
+# Training options
+training:
+  use_aux_loss: false  # Auxiliary loss from intermediate features
+  aux_loss_weight: 0.4
+
+# Inference options
+inference:
+  uncertainty:
+    enabled: false  # Enable uncertainty estimation
+    method: "mc_dropout"  # "mc_dropout" or "ensemble"
+    num_samples: 10  # Number of MC samples
+
+# Model initialization
+init_weights: "kaiming"  # "kaiming", "xavier", "normal"

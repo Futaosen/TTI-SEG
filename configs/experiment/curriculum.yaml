@@ -1,0 +1,134 @@
+# @package _global_
+
+# Curriculum Learning Experiment Configuration
+#
+# Implements 3-stage curriculum learning:
+# 1. Stage 1 (epochs 0-30): Pre-train on PASTIS segmentation only
+# 2. Stage 2 (epochs 31-60): Add synthetic hazards from Track-L
+# 3. Stage 3 (epochs 61+): Full multi-task with weak labels
+#
+# Usage:
+#   python scripts/train.py experiment=curriculum
+
+defaults:
+  - override /data: pastis
+  - override /model/encoder: prithvi
+  - override /model/decoder: fpn
+  - override /model/loss: multi_task
+  - _self_
+
+# Experiment name
+run_name: "curriculum_prithvi_fpn"
+project_name: "tti-seg"
+
+# Tags for organization
+tags:
+  - "curriculum"
+  - "multi-task"
+  - "prithvi"
+  - "fpn"
+
+# Training configuration
+trainer:
+  max_epochs: 100
+  accelerator: "auto"
+  devices: 1
+  strategy: "auto"
+  precision: "16-mixed"  # Mixed precision training
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  val_check_interval: 1.0
+  check_val_every_n_epoch: 1
+  log_every_n_steps: 50
+  deterministic: false
+  benchmark: true
+
+# Model configuration
+model:
+  # Learning rates
+  learning_rate: 1e-4
+  encoder_lr_multiplier: 0.1  # Lower LR for pretrained encoder
+  weight_decay: 0.01
+
+  # Optimizer and scheduler
+  optimizer: "adamw"
+  scheduler: "cosine"
+  warmup_epochs: 5
+
+  # Model components
+  num_classes: 2  # Binary: normal vs hazard
+  ignore_index: -1
+
+  # Freezing strategy
+  freeze_encoder: false  # Start with trainable encoder
+  freeze_decoder: false
+
+# Curriculum learning configuration
+curriculum:
+  enabled: true
+
+  # Stage durations
+  stage1_epochs: 30  # Segmentation only
+  stage2_epochs: 30  # Add hazard prediction
+  # Stage 3 starts after stage1_epochs + stage2_epochs
+
+  # Task weights for each stage
+  stage1_weights:
+    seg: 1.0
+    hazard: 0.0
+    aux: 0.0
+    propagation: 0.0
+
+  stage2_weights:
+    seg: 1.0
+    hazard: 0.5
+    aux: 0.4  # Deep supervision
+    propagation: 0.0
+
+  stage3_weights:
+    seg: 1.0
+    hazard: 0.5
+    aux: 0.4
+    propagation: 0.3  # Spatial propagation
+
+# Data configuration
+data:
+  dataset: "pastis"
+  batch_size: 8
+  num_workers: 4
+  num_timesteps: 10
+  patch_size: 224
+  fold: 1
+  use_augmentation: true
+
+# Early stopping (optional)
+early_stopping:
+  enabled: false
+  monitor: "val/iou"
+  patience: 20
+  mode: "max"
+
+# Visualization
+visualization:
+  enabled: true
+  log_every_n_epochs: 5
+  num_samples: 4
+  log_train: false
+  log_val: true
+
+# Logger
+logger: "wandb"  # or "tensorboard" or "none"
+log_model: false  # Set to true to log model to W&B
+
+# Paths
+paths:
+  output_dir: ${hydra:runtime.output_dir}
+
+# Random seed
+seed: 42
+
+# Test after training
+test_after_training: true
+
+# Debug mode (for quick testing)
+debug: false

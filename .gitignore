@@ -1,0 +1,370 @@
+# TTI-Seg .gitignore
+
+# ============================================================================
+# Python
+# ============================================================================
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Translations
+*.mo
+*.pot
+
+# Django stuff:
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Flask stuff:
+instance/
+.webassets-cache
+
+# Scrapy stuff:
+.scrapy
+
+# Sphinx documentation
+docs/_build/
+docs/_static/
+docs/_templates/
+
+# PyBuilder
+.pybuilder/
+target/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints/
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# pipenv
+Pipfile.lock
+
+# poetry
+poetry.lock
+
+# pdm
+.pdm.toml
+
+# PEP 582
+__pypackages__/
+
+# Celery stuff
+celerybeat-schedule
+celerybeat.pid
+
+# SageMath parsed files
+*.sage.py
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mkdocs documentation
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# Cython debug symbols
+cython_debug/
+
+# ============================================================================
+# Data Files (IMPORTANT: Don't commit large datasets)
+# ============================================================================
+# Entire data directory by default
+data/
+
+# Raw data (explicitly listed as well)
+data/raw/
+data/external/
+data/interim/
+
+# Processed data (Zarr, Parquet, etc.)
+data/processed/
+*.zarr/
+*.parquet
+
+# Downloaded datasets
+data/downloads/
+
+# Temporary data
+data/tmp/
+data/temp/
+
+# Large data files
+*.h5
+*.hdf5
+*.nc
+*.nc
+*.tif
+*.tiff
+*.geotiff
+
+# ============================================================================
+# Model Checkpoints and Weights
+# ============================================================================
+# Experiment outputs
+experiments/
+outputs/
+multirun/
+
+# Model checkpoints
+*.ckpt
+*.pth
+*.pt
+*.pkl
+*.bin
+*.safetensors
+*.pickle
+
+# Pretrained weights (optional: can commit small ones)
+pretrained/
+weights/
+checkpoints/
+
+# ============================================================================
+# Logs and Monitoring
+# ============================================================================
+# Logs
+logs/
+*.log
+lightning_logs/
+
+# Weights & Biases
+wandb/
+
+# TensorBoard
+runs/
+tensorboard_logs/
+
+# MLflow
+mlruns/
+
+# ============================================================================
+# IDE and Editor
+# ============================================================================
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+.vim/
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+.elc
+auto-save-list
+tramp
+
+# ============================================================================
+# OS
+# ============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# ============================================================================
+# Project-Specific
+# ============================================================================
+# Hydra outputs
+outputs/
+multirun/
+.hydra/
+
+# Tooling
+.claude/
+
+# Temporary files
+tmp/
+temp/
+cache/
+
+# Generated figures and visualizations
+figures/
+plots/
+visualizations/
+
+# Generated predictions
+predictions/
+results/
+
+# Configuration overrides (keep template configs in git)
+configs/local*.yaml
+configs/user*.yaml
+
+# API keys and secrets
+.env
+.env.local
+secrets/
+*.key
+*_key.txt
+*.pem
+secrets.yaml
+credentials.json
+
+# Large files marker
+*.large
+
+# Compressed archives (if containing data)
+*.zip
+*.tar.gz
+*.tar.bz2
+*.7z
+
+# Except specific small archives if needed
+!docs/assets/*.zip
+
+# ============================================================================
+# Keep These Files
+# ============================================================================
+# Keep empty directories
+!.gitkeep
+
+# Keep example configs
+!configs/example*.yaml
+
+# Keep documentation assets
+!docs/**/*.png
+!docs/**/*.jpg
+!docs/**/*.svg
+
+# Additional project-specific ignores
+artifacts/
+wandb-metadata.json
+.git-lfs/
+configs/paths/server_*.yaml
+configs/experiment/my_*.yaml
+configs/experiment/test_*.yaml
+configs/experiment/debug_*.yaml
+local.yaml
+local_config.yaml
+*_local.yaml

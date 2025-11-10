@@ -1,0 +1,148 @@
+# Pre-commit hooks for TTI-Seg
+# Install: pre-commit install
+# Run manually: pre-commit run --all-files
+
+repos:
+  # General file checks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.4.0
+    hooks:
+      # Check for files that would conflict in case-insensitive filesystems
+      - id: check-case-conflict
+      # Check for merge conflicts
+      - id: check-merge-conflict
+      # Check for added large files
+      - id: check-added-large-files
+        args: ['--maxkb=10000']  # Max 10MB
+      # Check YAML files
+      - id: check-yaml
+        args: ['--unsafe']  # Allow custom YAML tags
+      # Check TOML files
+      - id: check-toml
+      # Check JSON files
+      - id: check-json
+      # Fix end of files
+      - id: end-of-file-fixer
+        exclude: ^(data/|experiments/|notebooks/)
+      # Fix trailing whitespace
+      - id: trailing-whitespace
+        exclude: ^(data/|experiments/|notebooks/)
+      # Check for private keys accidentally committed
+      - id: detect-private-key
+      # Mixed line endings
+      - id: mixed-line-ending
+        args: ['--fix=lf']
+
+  # Black - Python code formatter
+  - repo: https://github.com/psf/black
+    rev: 23.7.0
+    hooks:
+      - id: black
+        language_version: python3.10
+        args: ['--line-length=100']
+        exclude: ^(data/|experiments/|docs/)
+
+  # isort - Sort imports
+  - repo: https://github.com/PyCQA/isort
+    rev: 5.12.0
+    hooks:
+      - id: isort
+        args: ['--profile', 'black', '--line-length', '100']
+        exclude: ^(data/|experiments/|docs/)
+
+  # Flake8 - Linting
+  - repo: https://github.com/PyCQA/flake8
+    rev: 6.0.0
+    hooks:
+      - id: flake8
+        args: [
+          '--max-line-length=100',
+          '--extend-ignore=E203,E501,W503,E402',  # Ignore some rules that conflict with black
+          '--exclude=data,experiments,docs,build,dist,.git,__pycache__,.eggs,*.egg',
+        ]
+        additional_dependencies: [
+          'flake8-docstrings',
+          'flake8-bugbear',
+        ]
+
+  # mypy - Static type checking
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.4.1
+    hooks:
+      - id: mypy
+        args: [
+          '--ignore-missing-imports',
+          '--no-strict-optional',
+          '--warn-redundant-casts',
+          '--warn-unused-ignores',
+        ]
+        additional_dependencies: [
+          'types-PyYAML',
+          'types-requests',
+          'types-tqdm',
+        ]
+        exclude: ^(tests/|scripts/|notebooks/|docs/)
+
+  # Prettier - Format YAML, Markdown, JSON
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v3.0.0
+    hooks:
+      - id: prettier
+        types_or: [yaml, markdown, json]
+        exclude: ^(data/|experiments/|environment.yml)
+
+  # Remove unused imports and variables
+  - repo: https://github.com/PyCQA/autoflake
+    rev: v2.2.0
+    hooks:
+      - id: autoflake
+        args: [
+          '--in-place',
+          '--remove-all-unused-imports',
+          '--remove-unused-variables',
+          '--expand-star-imports',
+          '--ignore-init-module-imports',
+        ]
+        exclude: ^(data/|experiments/|docs/)
+
+  # Check for common security issues
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.7.5
+    hooks:
+      - id: bandit
+        args: ['-c', 'pyproject.toml']
+        additional_dependencies: ['bandit[toml]']
+        exclude: ^(tests/|scripts/setup/)
+
+  # Notebook formatting
+  - repo: https://github.com/nbQA-dev/nbQA
+    rev: 1.7.0
+    hooks:
+      - id: nbqa-black
+        args: ['--line-length=100']
+      - id: nbqa-isort
+        args: ['--profile=black']
+
+  # Check for spelling errors
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.2.5
+    hooks:
+      - id: codespell
+        args: [
+          '--ignore-words-list=nd,te,hist',
+          '--skip=*.ipynb,*.js,*.html,*.css',
+        ]
+        exclude: ^(data/|experiments/|docs/_build/)
+
+# Configuration for specific hooks
+ci:
+  autofix_commit_msg: |
+    [pre-commit.ci] auto fixes from pre-commit hooks
+
+    for more information, see https://pre-commit.ci
+  autofix_prs: true
+  autoupdate_branch: ''
+  autoupdate_commit_msg: '[pre-commit.ci] pre-commit autoupdate'
+  autoupdate_schedule: weekly
+  skip: []
+  submodules: false
